@@ -1,0 +1,2 @@
+include cbpi4-beer-controller/config.yaml
+recursive-include cbpi4-beer-controller/static *
