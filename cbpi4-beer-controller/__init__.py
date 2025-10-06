@@ -44,10 +44,10 @@ class controller():
         self.ser.write(byte_string)
 
 @parameters([])
-class CustomSensor(CBPiSensor):
+class OneWireSensor(CBPiSensor):
     
     def __init__(self, cbpi, id, props):
-        super(CustomSensor, self).__init__(cbpi, id, props)
+        super(OneWireSensor, self).__init__(cbpi, id, props)
         self.ser = controller('/dev/ttyACM0')
         self.value = self.ser.get_data()['temp']
 
@@ -66,7 +66,29 @@ class CustomSensor(CBPiSensor):
         return dict(value=self.value)
 
 @parameters([])
-class CustomActor(CBPiActor):
+class RelaySensor(CBPiSensor):
+    
+    def __init__(self, cbpi, id, props):
+        super(RelaySensor, self).__init__(cbpi, id, props)
+        self.ser = controller('/dev/ttyACM0')
+        self.value = self.ser.get_data()['relay']
+
+    @action(key="Test", parameters=[])
+    async def action1(self, **kwargs):
+        print("ACTION!", kwargs)
+
+    async def run(self):
+
+        while self.running is True:
+            self.value = self.ser.get_data()['relay']
+            self.push_update(self.value)
+            await asyncio.sleep(1)
+    
+    def get_state(self):
+        return dict(value=self.value)
+
+@parameters([])
+class RelayActor(CBPiActor):
 
     @action("action", parameters={})
     async def action(self, **kwargs):
@@ -74,17 +96,17 @@ class CustomActor(CBPiActor):
         pass
     
     def on_start(self):
-        self.state = False
+        self.state = True
         pass
 
     async def on(self, power=0):        
-        logger.info("ACTOR 1111 %s ON" % self.id)        
+        logger.info("RELAYACTOR %s ON" % self.id)        
         self.ser = controller('/dev/ttyACM0')
         self.ser.set_relay(True)
         self.state = True
 
     async def off(self):
-        logger.info("ACTOR %s OFF " % self.id)        
+        logger.info("RELAYACTOR %s OFF " % self.id)        
         self.ser = controller('/dev/ttyACM0')
         self.ser.set_relay(False)
         self.state = False
@@ -97,6 +119,7 @@ class CustomActor(CBPiActor):
 
 
 def setup(cbpi):
-    cbpi.plugin.register("KesselRelay", CustomActor)
-    cbpi.plugin.register("KesselTemperatur", CustomSensor)
+    cbpi.plugin.register("OneWireSensor", OneWireSensor)
+    cbpi.plugin.register("RelaySensor", RelaySensor)
+    cbpi.plugin.register("RelayActor", RelayActor)
     pass
